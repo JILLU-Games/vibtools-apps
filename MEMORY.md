@@ -2,15 +2,17 @@
 
 > **Active Project:** `vib-apps-hub`  
 > **Target Domains:** `apps.vib.tools` (App Catalog) & `get.vib.tools` (Edge CLI & Direct Download Router)  
-> **Last Updated:** 2026-11-21 (Synced & verified vibdocs/CalGrid v1.0.6 + added automatic raw.githubusercontent.com fallback in fetchRepoFile on GitHub 403/429 rate limits + SW v9 cache refresh)
+> **Last Updated:** 2026-11-23 (Registered & live-synced `https://github.com/vibdocs/GM2.2-Runner` (`gm2-2-runner` v2.2.10) alongside `vibdocs/CalGrid` (v1.0.6) in `registry.json` & `functions/_lib/registry.js`; added dot-to-hyphen fast-path slug matching and automatic `.vibtools/logo.png` icon fallback)
 
 ---
 
 ## 1. Current Status
 
-- **Project Status:** **Production-Ready & Verified** — `https://github.com/vibdocs/CalGrid` live-synced & verified at **`v1.0.6`** (4 releases: `1.0.6`, `1.0.4`, `1.0.3`, `1.0.2`; R2 master + per-version installers; `features.md` & `changelog.md` v1.0.6); automatic `raw.githubusercontent.com` rate-limit fallback hardened for Cloudflare Pages; `?download=1`, `Forge` tier, optional `dependencies[]` Companion Tools card, sticky left sidebar, and compact Desktop/Mobile UI verified.
+- **Project Status:** **Production-Ready & Verified** — 2 live applications registered & verified in `registry.json` & `functions/_lib/registry.js`:
+  1. `https://github.com/vibdocs/CalGrid` (`calgrid` **`v1.0.6`**, Productivity, Paid, 4 releases)
+  2. `https://github.com/vibdocs/GM2.2-Runner` (`gm2-2-runner` **`v2.2.10`**, Utilities, Paid, 2 `dependencies[]` Companion Tools: `GM MAILER v2.2` & `Google Chrome`, R2 installer & binary ZIP)
 - **Git Repository:** `https://github.com/JILLU-Games/vibtools-apps.git` (Ready to commit & push to `main` for Cloudflare Pages deployment)
-- **Active / Next Phase:** **Production Push & Verification** — Push updated `vib-apps-hub` (GitHub raw fallback fix for `apps.vib.tools` / `get.vib.tools`, sticky desktop sidebar, compact UI, `Forge` tier, `dependencies[]`) to Cloudflare Pages.
+- **Active / Next Phase:** **Production Push & Verification** — Push updated `vib-apps-hub` (`GM2.2-Runner` + `CalGrid` live registry, GitHub raw fallback fix, `.vibtools/logo.png` auto-fallback, sticky desktop sidebar, compact UI) to Cloudflare Pages.
 - **Completed BugFix & Refinement Phases:**
   - Cycle 1 Phases 1–4 (Edge Routing/CORS, Frontend UI Parity, Caching/PWA)
   - Node.js 22 Edge Emulator & Dev Server (`server.js` & `package.json` on Port 3000)

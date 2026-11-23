@@ -1709,7 +1709,7 @@ pre {
 /* 2-Column Responsive Split */
 .app-detail__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 392px;
+  grid-template-columns: minmax(0, 1fr) 428px;
   gap: var(--sp-4);
   align-items: start;
 }

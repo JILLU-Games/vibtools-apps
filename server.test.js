@@ -1512,6 +1512,97 @@ test("fetchRepoFile falls back to raw.githubusercontent.com when api.github.com 
   }
 });
 
+test("vibdocs/GM2.2-Runner resolves gm2-2-runner on fast-path, validates dependencies[], and defaults icon to .vibtools/logo.png", async () => {
+  const originalFetch = globalThis.fetch;
+  const gmRunnerConfig = {
+    $schema: "https://apps.vib.tools/schemas/vibtools-app.schema.json",
+    schemaVersion: 1,
+    slug: "gm2-2-runner",
+    name: "GM Mailer 2.2 Runner",
+    tagline: "Windows companion app for licensed GM MAILER sessions, running modes, and activity monitoring.",
+    category: "Utilities",
+    access: "Paid",
+    latest: "v2.2.10",
+    installer: {
+      type: "powershell",
+      script: "https://dl.vib.tools/gm2-2-runner/installer.ps1"
+    },
+    docs: {
+      features: ".vibtools/apps/features.md",
+      changelog: ".vibtools/apps/changelog.md"
+    },
+    platforms: ["Windows"],
+    architectures: ["x64"],
+    requirements: [
+      "Windows 64-bit desktop computer",
+      "Internet access and a valid Runner license for activation and sign-in",
+      "GM MAILER v2.2 companion application",
+      "Google Chrome for companion application browser activities"
+    ],
+    dependencies: [
+      {
+        name: "GM MAILER v2.2 (companion application)",
+        url: "https://dl.ha4k.in/GM/v2.2/GM_MAILER_v2.2.zip",
+        note: "Separate GM MAILER application used by Runner.",
+        required: true
+      },
+      {
+        name: "Google Chrome",
+        url: "https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi",
+        note: "Install if Chrome is not already available on the PC.",
+        required: true
+      }
+    ],
+    links: {
+      support: "https://support.vib.tools/"
+    },
+    versions: {
+      "v2.2.10": {
+        url: "https://dl.vib.tools/gm2-2-runner/v2.2.10/GM_Mailer_Runner_v2.2.10.zip",
+        installer: "https://dl.vib.tools/gm2-2-runner/v2.2.10/installer.ps1",
+        size: "103.38 MiB",
+        sha256: "a9557bfbebc5d981e0c593b9ddc1e9fd1c80abc42600ed97e7739ff42bc29091",
+        released_at: "2026-11-23",
+        channel: "stable"
+      }
+    }
+  };
+
+  const fetchedUrls = [];
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    fetchedUrls.push(u);
+    if (u.includes("vibdocs/GM2.2-Runner-test") && u.includes(".vibtools/apps/app.config.json")) {
+      return new Response(JSON.stringify(gmRunnerConfig), { status: 200 });
+    }
+    return new Response("Not Found", { status: 404 });
+  };
+
+  try {
+    const entries = getRegistry([
+      "https://github.com/vibdocs/CalGrid-other",
+      "https://github.com/vibdocs/GM2.2-Runner-test"
+    ]);
+    const resolved = await resolveAppBySlug("gm2-2-runner", {}, {}, {
+      entries: [
+        entries[0],
+        { ...entries[1], repoName: "GM2.2-Runner" }
+      ]
+    });
+    assert.ok(resolved, "gm2-2-runner should resolve via dot-to-hyphen fast path");
+    assert.equal(fetchedUrls.length, 1, "Should resolve in 1 single fetch on fast path without scanning other repos");
+    assert.equal(resolved.config.slug, "gm2-2-runner");
+    assert.equal(resolved.config.latest, "v2.2.10");
+    assert.equal(resolved.config.dependencies.length, 2);
+    assert.equal(
+      resolved.config.icon,
+      "https://raw.githubusercontent.com/vibdocs/GM2.2-Runner-test/main/.vibtools/logo.png"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 
 

@@ -314,6 +314,7 @@ export function findAppEntry(slug, entries) {
     return null;
   }
   const clean = slug.trim().toLowerCase();
+  const cleanNorm = clean.replace(/\./g, "-");
   const list = Array.isArray(entries) ? entries : getRegistry();
 
   const exactSlugMatch = list.find((item) => item?.slug && item.slug.toLowerCase() === clean);
@@ -322,7 +323,15 @@ export function findAppEntry(slug, entries) {
   const repoNameMatch = list.find(
     (item) => !item?.slug && item?.repoName && item.repoName.toLowerCase() === clean
   );
-  return repoNameMatch || null;
+  if (repoNameMatch) return repoNameMatch;
+
+  const normalizedRepoNameMatch = list.find(
+    (item) =>
+      !item?.slug &&
+      item?.repoName &&
+      item.repoName.toLowerCase().replace(/\./g, "-") === cleanNorm
+  );
+  return normalizedRepoNameMatch || null;
 }
 
 /**
@@ -1018,10 +1027,13 @@ export async function fetchAppConfig(entry, env, ctx) {
     return validation;
   }
 
+  const defaultRepoLogo = `https://raw.githubusercontent.com/${entry.repo}/${encodeURIComponent(entry.branch || "main")}/.vibtools/logo.png`;
+
   return {
     ok: true,
     config: {
       ...config,
+      icon: config.icon || defaultRepoLogo,
       featured: Boolean(entry.featured)
     }
   };
