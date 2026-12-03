@@ -2,5 +2,6 @@
 // Edit root registry.json to add or remove GitHub app repositories; `npm run build` keeps this file in sync.
 export default [
   "https://github.com/vibdocs/CalGrid",
-  "https://github.com/vibdocs/GM2.2-Runner"
+  "https://github.com/vibdocs/GM2.2-Runner",
+  "https://github.com/vibdocs/GoldMailer_Runner"
 ];

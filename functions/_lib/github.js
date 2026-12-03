@@ -314,7 +314,7 @@ export function findAppEntry(slug, entries) {
     return null;
   }
   const clean = slug.trim().toLowerCase();
-  const cleanNorm = clean.replace(/\./g, "-");
+  const cleanNorm = clean.replace(/[._]/g, "-");
   const list = Array.isArray(entries) ? entries : getRegistry();
 
   const exactSlugMatch = list.find((item) => item?.slug && item.slug.toLowerCase() === clean);
@@ -329,7 +329,7 @@ export function findAppEntry(slug, entries) {
     (item) =>
       !item?.slug &&
       item?.repoName &&
-      item.repoName.toLowerCase().replace(/\./g, "-") === cleanNorm
+      item.repoName.toLowerCase().replace(/[._]/g, "-") === cleanNorm
   );
   return normalizedRepoNameMatch || null;
 }

@@ -437,11 +437,11 @@ test("BUG-13: Non-runtime assets removed from public/ and Modal.js primitive ret
   assert.equal(fs.existsSync(path.join(process.cwd(), "public/components/ui/Modal.js")), true);
 });
 
-test("BUG-17: Service worker uses vib-apps-hub-v9, skips cross-origin fonts/CDNs, precaches all existing manifest icons, and guards non-GET/non-HTTP fetches", () => {
+test("BUG-17: Service worker uses vib-apps-hub-v10, skips cross-origin fonts/CDNs, precaches all existing manifest icons, and guards non-GET/non-HTTP fetches", () => {
   const swSource = fs.readFileSync(path.join(process.cwd(), "public/sw.js"), "utf8");
   const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/manifest.json"), "utf8"));
 
-  assert.ok(swSource.includes('const CACHE_NAME = "vib-apps-hub-v9"'));
+  assert.ok(swSource.includes('const CACHE_NAME = "vib-apps-hub-v10"'));
   assert.ok(swSource.includes('if (event.request.method !== "GET") return;'));
   assert.ok(swSource.includes('if (!url.protocol.startsWith("http")) return;'));
   assert.ok(swSource.includes('if (url.origin !== self.location.origin) return;'));
@@ -1598,6 +1598,98 @@ test("vibdocs/GM2.2-Runner resolves gm2-2-runner on fast-path, validates depende
       resolved.config.icon,
       "https://raw.githubusercontent.com/vibdocs/GM2.2-Runner-test/main/.vibtools/logo.png"
     );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("vibdocs/GoldMailer_Runner resolves goldmailer-runner on underscore-to-hyphen fast path with Forge access and dependencies[]", async () => {
+  const originalFetch = globalThis.fetch;
+  const goldRunnerConfig = {
+    $schema: "https://apps.vib.tools/schemas/vibtools-app.schema.json",
+    schemaVersion: 1,
+    slug: "goldmailer-runner",
+    name: "GoldMailer Runner",
+    tagline: "Windows controller, network bridge, and license manager for GoldMailer",
+    category: "Utilities",
+    access: "Forge",
+    icon: "https://raw.githubusercontent.com/vibdocs/GoldMailer_Runner/main/.vibtools/logo.png",
+    latest: "v1.1.12",
+    installer: {
+      type: "powershell",
+      script: "https://dl.vib.tools/GoldMailer_Runner/installer.ps1"
+    },
+    docs: {
+      features: ".vibtools/apps/features.md",
+      changelog: ".vibtools/apps/changelog.md"
+    },
+    platforms: ["Windows 10/11"],
+    architectures: ["x64"],
+    requirements: [
+      "Windows 10 / Windows 11 (64-bit)",
+      "Administrator privileges (UAC)",
+      "Google Chrome 114 (64-bit) for GoldMailer automation",
+      "Active GoldMailer license key"
+    ],
+    dependencies: [
+      {
+        name: "Google Chrome 114 (64-bit)",
+        url: "https://dl.vib.tools/chrome/Google_Chrome_(64bit)_v114.0.5735.199.exe",
+        version: "114.0.5735.199",
+        note: "Required browser runtime for GoldMailer automation.",
+        required: true
+      },
+      {
+        name: "GoldMailer Core",
+        url: "https://dl.ha4k.in/Gold/v2.0/GoldMailer.zip",
+        note: "Target GoldMailer.exe application launched by GoldMailer Runner.",
+        required: true
+      }
+    ],
+    links: {
+      docs: "https://docs.vib.tools/goldmailer-runner",
+      homepage: "https://vib.tools/"
+    },
+    versions: {
+      "v1.1.12": {
+        url: "https://dl.vib.tools/GoldMailer_Runner/v1.1.12/GoldMailer_Runner-v1.1.12-win-x64.zip",
+        installer: "https://dl.vib.tools/GoldMailer_Runner/v1.1.12/installer.ps1",
+        size: "28.4 MB",
+        sha256: "57c9825f0e4e9d1836049c56577ed6b14b38defd30bf6f4b174055f7c364b697",
+        released_at: "2026-12-03",
+        channel: "stable"
+      }
+    }
+  };
+
+  const fetchedUrls = [];
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    fetchedUrls.push(u);
+    if (u.includes("vibdocs/GoldMailer_Runner-test") && u.includes(".vibtools/apps/app.config.json")) {
+      return new Response(JSON.stringify(goldRunnerConfig), { status: 200 });
+    }
+    return new Response("Not Found", { status: 404 });
+  };
+
+  try {
+    const entries = getRegistry([
+      "https://github.com/vibdocs/CalGrid-other",
+      "https://github.com/vibdocs/GoldMailer_Runner-test"
+    ]);
+    const resolved = await resolveAppBySlug("goldmailer-runner", {}, {}, {
+      entries: [
+        entries[0],
+        { ...entries[1], repoName: "GoldMailer_Runner" }
+      ]
+    });
+    assert.ok(resolved, "goldmailer-runner should resolve via underscore-to-hyphen fast path");
+    assert.equal(fetchedUrls.length, 1, "Should resolve in 1 single fetch on fast path without scanning other repos");
+    assert.equal(resolved.config.slug, "goldmailer-runner");
+    assert.equal(resolved.config.access, "Forge");
+    assert.equal(resolved.config.latest, "v1.1.12");
+    assert.equal(resolved.config.dependencies.length, 2);
+    assert.equal(resolved.config.dependencies[0].version, "114.0.5735.199");
   } finally {
     globalThis.fetch = originalFetch;
   }
