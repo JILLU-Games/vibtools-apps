@@ -2,18 +2,19 @@
 
 > **Active Project:** `vib-apps-hub`  
 > **Target Domains:** `apps.vib.tools` (App Catalog) & `get.vib.tools` (Edge CLI & Direct Download Router)  
-> **Last Updated:** 2026-12-03 (Registered & live-synced `https://github.com/vibdocs/GoldMailer_Runner` (`goldmailer-runner` v1.1.12, `Forge`, `Utilities`) alongside `vibdocs/CalGrid` (v1.0.6) and `vibdocs/GM2.2-Runner` (v2.2.10) in `registry.json` & `functions/_lib/registry.js`; extended fast-path slug matching in `findAppEntry()` to normalize both `.` and `_` to `-`)
+> **Last Updated:** 2026-12-03 (Forensic-audited, registered & live-synced `https://github.com/vibdocs/Mailora_Runner` (`mailora-runner` v1.1.13, `Forge`, `Desktop Apps`) alongside `vibdocs/CalGrid`, `vibdocs/GM2.2-Runner`, and `vibdocs/GoldMailer_Runner` in `registry.json` & `functions/_lib/registry.js`)
 
 ---
 
 ## 1. Current Status
 
-- **Project Status:** **Production-Ready & Verified** — 3 live applications registered & verified in `registry.json` & `functions/_lib/registry.js`:
-  1. `https://github.com/vibdocs/CalGrid` (`calgrid` **`v1.0.6`**, Productivity, Paid, 4 releases)
-  2. `https://github.com/vibdocs/GM2.2-Runner` (`gm2-2-runner` **`v2.2.10`**, Utilities, Paid, 2 `dependencies[]` Companion Tools: `GM MAILER v2.2` & `Google Chrome`, R2 installer & binary ZIP)
-  3. `https://github.com/vibdocs/GoldMailer_Runner` (`goldmailer-runner` **`v1.1.12`**, Utilities, Forge, 2 `dependencies[]` Companion Tools: `Google Chrome 114 (64-bit)` & `GoldMailer Core`, R2 installer & binary ZIP)
+- **Project Status:** **Production-Ready & Verified** — 4 live applications registered & verified in `registry.json` & `functions/_lib/registry.js`:
+  1. `https://github.com/vibdocs/CalGrid` (`calgrid` **`v1.0.7`**, Productivity, Paid)
+  2. `https://github.com/vibdocs/GM2.2-Runner` (`gm2-2-runner` **`v2.2.10`**, Utilities, Forge, 2 `dependencies[]` Companion Tools)
+  3. `https://github.com/vibdocs/GoldMailer_Runner` (`goldmailer-runner` **`v1.1.12`**, Utilities, Forge, 2 `dependencies[]` Companion Tools)
+  4. `https://github.com/vibdocs/Mailora_Runner` (`mailora-runner` **`v1.1.13`**, Desktop Apps, Forge, 2 `dependencies[]` Companion Tools: `Google Chrome 114` & `Mailora Core`, repo-local PowerShell installer & R2 binary ZIP)
 - **Git Repository:** `https://github.com/JILLU-Games/vibtools-apps.git` (Ready to commit & push to `main` for Cloudflare Pages deployment)
-- **Active / Next Phase:** **Production Push & Verification** — Push updated `vib-apps-hub` (`GoldMailer_Runner` + `GM2.2-Runner` + `CalGrid` live registry) to Cloudflare Pages.
+- **Active / Next Phase:** **Production Push & Verification** — Push updated `vib-apps-hub` (4 live apps in registry) to Cloudflare Pages.
 - **Completed BugFix & Refinement Phases:**
   - Cycle 1 Phases 1–4 (Edge Routing/CORS, Frontend UI Parity, Caching/PWA)
   - Node.js 22 Edge Emulator & Dev Server (`server.js` & `package.json` on Port 3000)

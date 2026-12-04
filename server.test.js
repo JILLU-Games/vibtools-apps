@@ -1695,6 +1695,99 @@ test("vibdocs/GoldMailer_Runner resolves goldmailer-runner on underscore-to-hyph
   }
 });
 
+test("vibdocs/Mailora_Runner resolves mailora-runner on underscore-to-hyphen fast path with SVG icon, Desktop Apps category, and dependencies[]", async () => {
+  const originalFetch = globalThis.fetch;
+  const mailoraConfig = {
+    $schema: "https://apps.vib.tools/schemas/vibtools-app.schema.json",
+    schemaVersion: 1,
+    slug: "mailora-runner",
+    name: "Mailora Runner",
+    tagline: "Windows desktop launcher, license manager, and runtime controller for Mailora",
+    category: "Desktop Apps",
+    access: "Forge",
+    icon: "https://raw.githubusercontent.com/vibdocs/Mailora_Runner/main/.vibtools/icon.svg",
+    latest: "v1.1.13",
+    installer: {
+      type: "powershell",
+      script: ".vibtools/apps/installer.ps1"
+    },
+    docs: {
+      features: ".vibtools/apps/features.md",
+      changelog: ".vibtools/apps/changelog.md"
+    },
+    platforms: ["Windows 10/11"],
+    architectures: ["x64"],
+    requirements: [
+      "Windows 10 / Windows 11 (64-bit)",
+      "Administrator privileges (UAC elevation)",
+      "Google Chrome 114 (114.0.5735.199)",
+      "PowerShell 5.1 or PowerShell 7+"
+    ],
+    dependencies: [
+      {
+        name: "Google Chrome 114",
+        version: "114.0.5735.199",
+        url: "https://dl.vib.tools/chrome/Google_Chrome_(64bit)_v114.0.5735.199.exe",
+        note: "Required browser version for Mailora automation compatibility.",
+        required: true
+      },
+      {
+        name: "Mailora Core",
+        version: "5.0.0",
+        url: "https://dl.ha4k.in/mailora/v5.0.0/mailora.zip",
+        note: "Target mailora.exe application managed by Mailora Runner.",
+        required: true
+      }
+    ],
+    links: {
+      docs: "https://docs.vib.tools/mailora-runner",
+      homepage: "https://vib.tools/",
+      source: "https://github.com/vibdocs/Mailora_Runner"
+    },
+    versions: {
+      "v1.1.13": {
+        url: "https://dl.vib.tools/Mailora_Runner/v1.1.13/Mailora_Runner-v1.1.13-win-x64.zip",
+        size: "26.5 MB",
+        released_at: "2026-10-26",
+        channel: "stable"
+      }
+    }
+  };
+
+  const fetchedUrls = [];
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    fetchedUrls.push(u);
+    if (u.includes("vibdocs/Mailora_Runner-test") && u.includes(".vibtools/apps/app.config.json")) {
+      return new Response(JSON.stringify(mailoraConfig), { status: 200 });
+    }
+    return new Response("Not Found", { status: 404 });
+  };
+
+  try {
+    const entries = getRegistry([
+      "https://github.com/vibdocs/CalGrid-other",
+      "https://github.com/vibdocs/Mailora_Runner-test"
+    ]);
+    const resolved = await resolveAppBySlug("mailora-runner", {}, {}, {
+      entries: [
+        entries[0],
+        { ...entries[1], repoName: "Mailora_Runner" }
+      ]
+    });
+    assert.ok(resolved, "mailora-runner should resolve via underscore-to-hyphen fast path");
+    assert.equal(fetchedUrls.length, 1, "Should resolve in 1 single fetch on fast path");
+    assert.equal(resolved.config.slug, "mailora-runner");
+    assert.equal(resolved.config.category, "Desktop Apps");
+    assert.equal(resolved.config.access, "Forge");
+    assert.equal(resolved.config.latest, "v1.1.13");
+    assert.equal(resolved.config.dependencies.length, 2);
+    assert.equal(resolved.config.dependencies[1].version, "5.0.0");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 
 
