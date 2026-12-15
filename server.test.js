@@ -1788,6 +1788,102 @@ test("vibdocs/Mailora_Runner resolves mailora-runner on underscore-to-hyphen fas
   }
 });
 
+test("vibdocs/p2send-extension resolves p2-send across auto-discovery scan with remote R2 installer and dependencies[]", async () => {
+  const originalFetch = globalThis.fetch;
+  const p2sendConfig = {
+    $schema: "https://apps.vib.tools/schemas/vibtools-app.schema.json",
+    schemaVersion: 1,
+    slug: "p2-send",
+    name: "p2 send",
+    tagline: "Automate PayPal Business user and developer invites in Chrome with live logs and UK recovery.",
+    category: "Browser Extensions",
+    access: "Paid",
+    icon: "https://raw.githubusercontent.com/vibdocs/p2send-extension/main/.vibtools/logo.png",
+    latest: "3.0.2",
+    installer: {
+      type: "powershell",
+      script: "https://dl.vib.tools/extension/p2-send/installer.ps1"
+    },
+    docs: {
+      features: ".vibtools/apps/features.md",
+      changelog: ".vibtools/apps/changelog.md"
+    },
+    platforms: ["Windows 10/11"],
+    architectures: ["x64"],
+    requirements: [
+      "Windows 10 or Windows 11 (64-bit) with PowerShell 5.1+ for CLI installer",
+      "Google Chrome Desktop installed",
+      "Active p2 send LicenX license key and PayPal Business Manage Users access"
+    ],
+    dependencies: [
+      {
+        name: "Google Chrome",
+        url: "https://www.google.com/chrome/",
+        required: true,
+        note: "Desktop Google Chrome browser required to load the extension manually or via launcher."
+      },
+      {
+        name: "p2 send Chrome Launcher",
+        url: "https://dl.vib.tools/extension/p2-send/v3.0.2/launcher.exe",
+        version: "0.1.0",
+        required: false,
+        note: "Optional isolated CDP Chrome helper auto-installed by the PowerShell CLI script."
+      }
+    ],
+    links: {
+      docs: "https://docs.vib.tools/p2-send",
+      source: "https://github.com/vibdocs/p2send-extension",
+      license: "https://vib.tools/"
+    },
+    versions: {
+      "3.0.2": {
+        url: "https://dl.vib.tools/extension/p2-send/v3.0.2/p2-send-v3.0.2-chrome.zip",
+        installer: "https://dl.vib.tools/extension/p2-send/v3.0.2/installer.ps1",
+        size: "278 KB",
+        sha256: "cc18b66a6da3ac268b00d906df6967e5f97ce7d5dfc153b2afe69dfb47bf3299",
+        released_at: "2026-12-15",
+        channel: "stable"
+      },
+      "3.0.1": {
+        url: "https://dl.vib.tools/extension/p2-send/v3.0.1/p2-send-v3.0.1-chrome.zip",
+        size: "275 KB",
+        sha256: "45fc576c5e90f7eb1c50bd7f27ce20529262c70bbd1342e75ce2e3dee271c4fd",
+        released_at: "2026-12-15",
+        channel: "stable",
+        deprecated: true
+      }
+    }
+  };
+
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes("vibdocs/p2send-extension") && u.includes(".vibtools/apps/app.config.json")) {
+      return new Response(JSON.stringify(p2sendConfig), { status: 200 });
+    }
+    return new Response("Not Found", { status: 404 });
+  };
+
+  try {
+    const entries = getRegistry([
+      "https://github.com/vibdocs/CalGrid-other",
+      "https://github.com/vibdocs/p2send-extension"
+    ]);
+    const resolved = await resolveAppBySlug("p2-send", {}, {}, { entries });
+    assert.ok(resolved, "p2-send should resolve from vibdocs/p2send-extension");
+    assert.equal(resolved.config.slug, "p2-send");
+    assert.equal(resolved.config.category, "Browser Extensions");
+    assert.equal(resolved.config.access, "Paid");
+    assert.equal(resolved.config.latest, "3.0.2");
+    assert.equal(resolved.config.dependencies.length, 2);
+    assert.equal(
+      resolved.config.installer.script,
+      "https://dl.vib.tools/extension/p2-send/installer.ps1"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 
 

@@ -2,19 +2,20 @@
 
 > **Active Project:** `vib-apps-hub`  
 > **Target Domains:** `apps.vib.tools` (App Catalog) & `get.vib.tools` (Edge CLI & Direct Download Router)  
-> **Last Updated:** 2026-12-03 (Forensic-audited, registered & live-synced `https://github.com/vibdocs/Mailora_Runner` (`mailora-runner` v1.1.13, `Forge`, `Desktop Apps`) alongside `vibdocs/CalGrid`, `vibdocs/GM2.2-Runner`, and `vibdocs/GoldMailer_Runner` in `registry.json` & `functions/_lib/registry.js`)
+> **Last Updated:** 2026-12-16 (Registered & locally verified `https://github.com/vibdocs/p2send-extension` (`p2-send` **`v3.0.2`**, `Paid`, `Browser Extensions`) in `registry.json` & `functions/_lib/registry.js` alongside `vibdocs/CalGrid`, `vibdocs/GM2.2-Runner`, `vibdocs/GoldMailer_Runner`, and `vibdocs/Mailora_Runner`)
 
 ---
 
 ## 1. Current Status
 
-- **Project Status:** **Production-Ready & Verified** — 4 live applications registered & verified in `registry.json` & `functions/_lib/registry.js`:
+- **Project Status:** **Production-Ready & Verified (Pending User Deploy for `p2-send`)** — 5 applications registered in `registry.json` & `functions/_lib/registry.js`:
   1. `https://github.com/vibdocs/CalGrid` (`calgrid` **`v1.0.7`**, Productivity, Paid)
   2. `https://github.com/vibdocs/GM2.2-Runner` (`gm2-2-runner` **`v2.2.10`**, Utilities, Forge, 2 `dependencies[]` Companion Tools)
   3. `https://github.com/vibdocs/GoldMailer_Runner` (`goldmailer-runner` **`v1.1.12`**, Utilities, Forge, 2 `dependencies[]` Companion Tools)
   4. `https://github.com/vibdocs/Mailora_Runner` (`mailora-runner` **`v1.1.13`**, Desktop Apps, Forge, 2 `dependencies[]` Companion Tools: `Google Chrome 114` & `Mailora Core`, repo-local PowerShell installer & R2 binary ZIP)
-- **Git Repository:** `https://github.com/JILLU-Games/vibtools-apps.git` (Ready to commit & push to `main` for Cloudflare Pages deployment)
-- **Active / Next Phase:** **Production Push & Verification** — Push updated `vib-apps-hub` (4 live apps in registry) to Cloudflare Pages.
+  5. `https://github.com/vibdocs/p2send-extension` (`p2-send` **`v3.0.2`**, Browser Extensions, Paid, 2 `dependencies[]` Companion Tools: `Google Chrome` & `p2 send Chrome Launcher`, remote `dl.vib.tools/extension/p2-send/installer.ps1` & R2 extension ZIP)
+- **Git Repository:** `https://github.com/JILLU-Games/vibtools-apps.git` (Ready for commit, push & Cloudflare Pages deployment)
+- **Active / Next Phase:** **User Deploy & Live QA** — Deploy updated `vib-apps-hub` (5 apps in registry) to Cloudflare Pages and run live `apps.vib.tools/app/p2-send` + `irm "https://get.vib.tools/p2-send" | iex` verification.
 - **Completed BugFix & Refinement Phases:**
   - Cycle 1 Phases 1–4 (Edge Routing/CORS, Frontend UI Parity, Caching/PWA)
   - Node.js 22 Edge Emulator & Dev Server (`server.js` & `package.json` on Port 3000)
