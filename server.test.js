@@ -516,8 +516,23 @@ test("parseRepoIdentifier and getRegistry normalize bare GitHub URLs, /tree/<bra
     name: "devprompt"
   });
 
-  // Reject non-GitHub hosts and traversal
-  assert.equal(parseRepoIdentifier("https://gitlab.com/vib-tools/calgrid"), null);
+  // Accept GitLab URLs (including subgroups and /-/tree/<branch>)
+  assert.deepEqual(parseRepoIdentifier("https://gitlab.com/vibtools-io/LlamaGate"), {
+    repo: "vibtools-io/LlamaGate",
+    owner: "vibtools-io",
+    name: "LlamaGate",
+    provider: "gitlab"
+  });
+  assert.deepEqual(parseRepoIdentifier("https://gitlab.com/vibtools-io/sub/EasyDesk/-/tree/dev"), {
+    repo: "vibtools-io/sub/EasyDesk",
+    owner: "vibtools-io",
+    name: "EasyDesk",
+    branch: "dev",
+    provider: "gitlab"
+  });
+
+  // Reject unsupported hosts and traversal
+  assert.equal(parseRepoIdentifier("https://bitbucket.org/vib-tools/calgrid"), null);
   assert.equal(parseRepoIdentifier("../etc/passwd"), null);
   assert.equal(parseRepoIdentifier("https://github.com/only-owner"), null);
 
@@ -1857,7 +1872,7 @@ test("vibdocs/p2send-extension resolves p2-send across auto-discovery scan with 
 
   globalThis.fetch = async (url) => {
     const u = String(url);
-    if (u.includes("vibdocs/p2send-extension") && u.includes(".vibtools/apps/app.config.json")) {
+    if (u.includes("vibdocs/p2send-extension-test") && u.includes(".vibtools/apps/app.config.json")) {
       return new Response(JSON.stringify(p2sendConfig), { status: 200 });
     }
     return new Response("Not Found", { status: 404 });
@@ -1866,10 +1881,10 @@ test("vibdocs/p2send-extension resolves p2-send across auto-discovery scan with 
   try {
     const entries = getRegistry([
       "https://github.com/vibdocs/CalGrid-other",
-      "https://github.com/vibdocs/p2send-extension"
+      "https://github.com/vibdocs/p2send-extension-test"
     ]);
     const resolved = await resolveAppBySlug("p2-send", {}, {}, { entries });
-    assert.ok(resolved, "p2-send should resolve from vibdocs/p2send-extension");
+    assert.ok(resolved, "p2-send should resolve from vibdocs/p2send-extension-test");
     assert.equal(resolved.config.slug, "p2-send");
     assert.equal(resolved.config.category, "Browser Extensions");
     assert.equal(resolved.config.access, "Paid");
@@ -1879,6 +1894,134 @@ test("vibdocs/p2send-extension resolves p2-send across auto-discovery scan with 
       resolved.config.installer.script,
       "https://dl.vib.tools/extension/p2-send/installer.ps1"
     );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("GitLab support: fetchRepoFile uses GitLab API v4 with PRIVATE-TOKEN and /-/raw fallback; LlamaGate and EasyDesk resolve cleanly", async () => {
+  const originalFetch = globalThis.fetch;
+
+  const llamaConfig = {
+    $schema: "https://apps.vib.tools/schemas/vibtools-app.schema.json",
+    schemaVersion: 1,
+    slug: "llamagate",
+    name: "LlamaGate",
+    tagline: "Portable OpenAI-compatible local LLM gateway for Windows with instant TryCloudflare HTTPS.",
+    category: "AI & LLM",
+    access: "Free",
+    icon: "https://gitlab.com/vibtools-io/LlamaGate/-/raw/main/.vibtools/logo.png",
+    latest: "v0.1.0",
+    installer: "https://dl.vib.tools/LlamaGate/installer.ps1",
+    platforms: ["Windows"],
+    architectures: ["x64"],
+    requirements: {
+      OS: "Windows 10 / 11 (64-bit)",
+      CPU: "x86_64 with AVX2 support"
+    },
+    dependencies: [
+      {
+        name: "Microsoft Visual C++ Redistributable (x64)",
+        url: "https://aka.ms/vs/17/release/vc_redist.x64.exe",
+        note: "Required by llama-server.exe",
+        required: true
+      }
+    ],
+    docs: {
+      features: ".vibtools/apps/features.md",
+      changelog: ".vibtools/apps/changelog.md"
+    },
+    links: {
+      docs: "https://docs.vib.tools/llamagate",
+      source: "https://gitlab.com/vibtools-io/LlamaGate"
+    },
+    versions: {
+      "v0.1.0": {
+        url: "https://dl.vib.tools/LlamaGate/v0.1.0/LlamaGate-v0.1.0-windows-x64.zip",
+        installer: "https://dl.vib.tools/LlamaGate/v0.1.0/installer.ps1",
+        size: "1.88 MB",
+        sha256: "b94df5d8f03f761ad3b1fd474bb4044c169db3aa2fea436b7c09e02802826b13",
+        released_at: "2026-12-17",
+        channel: "stable",
+        deprecated: false
+      }
+    }
+  };
+
+  const easyConfig = {
+    $schema: "https://apps.vib.tools/schemas/vibtools-app.schema.json",
+    schemaVersion: 1,
+    slug: "easydesk",
+    name: "EasyDesk",
+    tagline: "Lightweight Windows x64 Streamable HTTP MCP server with 32 tools for shell, filesystem, vision, UIA, and CDP.",
+    category: "Desktop Automation",
+    access: "Free",
+    latest: "v1.0.0",
+    installer: {
+      type: "powershell",
+      script: "https://dl.vib.tools/easydesk/installer.ps1"
+    },
+    docs: {
+      features: ".vibtools/apps/features.md",
+      changelog: ".vibtools/apps/changelog.md"
+    },
+    platforms: ["Windows 10/11"],
+    architectures: ["x64"],
+    versions: {
+      "v1.0.0": {
+        url: "https://dl.vib.tools/easydesk/v1.0.0/EasyDesk-v1.0.0-win-x64.exe",
+        size: "22.85 MiB",
+        sha256: "14f5d94611de6301bd142fcec2b3f1d72947f4a0d7ca1a87f1772ae29d35a73e",
+        released_at: "2026-12-17",
+        channel: "stable"
+      }
+    }
+  };
+
+  const seenRequests = [];
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    seenRequests.push({ url: u, headers: init?.headers || {} });
+
+    if (u.startsWith("https://gitlab.com/api/v4/projects/vibtools-io%2FLlamaGate-test/repository/files/")) {
+      return new Response("Too Many Requests", { status: 429 });
+    }
+    if (u === "https://gitlab.com/vibtools-io/LlamaGate-test/-/raw/main/.vibtools/apps/app.config.json") {
+      return new Response(JSON.stringify(llamaConfig), { status: 200 });
+    }
+    if (u.startsWith("https://gitlab.com/api/v4/projects/vibtools-io%2FEasyDesk-test/repository/files/")) {
+      return new Response(JSON.stringify(easyConfig), { status: 200 });
+    }
+    return new Response("Not Found", { status: 404 });
+  };
+
+  try {
+    const entries = getRegistry([
+      "https://gitlab.com/vibtools-io/LlamaGate-test",
+      "https://gitlab.com/vibtools-io/EasyDesk-test"
+    ]);
+    assert.equal(entries.length, 2);
+    assert.equal(entries[0].provider, "gitlab");
+    assert.equal(entries[1].provider, "gitlab");
+
+    const env = { GITLAB_TOKEN: "glpat-secret-test" };
+    const llamaResolved = await resolveAppBySlug("llamagate", env, {}, { entries });
+    assert.ok(llamaResolved, "llamagate should resolve via /-/raw fallback when GitLab API returns 429");
+    assert.equal(llamaResolved.config.slug, "llamagate");
+    assert.equal(llamaResolved.config.category, "AI & LLM");
+
+    const easyResolved = await resolveAppBySlug("easydesk", env, {}, { entries });
+    assert.ok(easyResolved, "easydesk should resolve via GitLab API v4");
+    assert.equal(
+      easyResolved.config.icon,
+      "https://gitlab.com/vibtools-io/EasyDesk-test/-/raw/main/.vibtools/logo.png"
+    );
+
+    const apiCall = seenRequests.find((r) =>
+      r.url.includes("gitlab.com/api/v4/projects/vibtools-io%2FEasyDesk-test")
+    );
+    assert.ok(apiCall, "GitLab API v4 should be called for EasyDesk");
+    assert.equal(apiCall.headers["PRIVATE-TOKEN"], "glpat-secret-test");
   } finally {
     globalThis.fetch = originalFetch;
   }

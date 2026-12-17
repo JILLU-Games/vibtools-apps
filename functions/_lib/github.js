@@ -4,7 +4,8 @@ export const DEFAULT_TRUSTED_DOWNLOAD_HOSTS = [
   "dl.vib.tools",
   "github.com",
   "objects.githubusercontent.com",
-  "release-assets.githubusercontent.com"
+  "release-assets.githubusercontent.com",
+  "gitlab.com"
 ];
 
 export const DEFAULT_TRUSTED_INSTALLER_HOSTS = [
@@ -151,16 +152,15 @@ function isTrustedHostUrl(rawUrl, baseHosts, env) {
 }
 
 /**
- * Parses a GitHub repository URL or "owner/repo" shorthand into canonical form.
+ * Parses a GitHub or GitLab repository URL or "owner/repo" shorthand into canonical form.
  * Supports:
- * - "https://github.com/owner/repo"
- * - "https://github.com/owner/repo.git"
- * - "https://github.com/owner/repo/tree/<branch>"
- * - "github.com/owner/repo"
- * - "owner/repo"
+ * - "https://github.com/owner/repo" (.git, /tree/<branch>)
+ * - "https://gitlab.com/group/repo" (.git, /-/tree/<branch>, nested subgroups)
+ * - "github.com/owner/repo" / "gitlab.com/group/repo"
+ * - "owner/repo" (defaults to GitHub)
  *
  * @param {string} input
- * @returns {{ repo: string, owner: string, name: string, branch?: string } | null}
+ * @returns {{ repo: string, owner: string, name: string, branch?: string, provider?: "gitlab" } | null}
  */
 export function parseRepoIdentifier(input) {
   if (typeof input !== "string") return null;
@@ -169,9 +169,11 @@ export function parseRepoIdentifier(input) {
 
   let owner = "";
   let name = "";
+  let repo = "";
   let branch = undefined;
+  let provider = "github";
 
-  if (/^https?:\/\//i.test(raw) || /^github\.com\//i.test(raw)) {
+  if (/^https?:\/\//i.test(raw) || /^(github|gitlab)\.com\//i.test(raw)) {
     const normalizedUrl = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
     let parsed;
     try {
@@ -181,53 +183,103 @@ export function parseRepoIdentifier(input) {
     }
 
     const host = parsed.hostname.toLowerCase();
-    if (host !== "github.com" && host !== "www.github.com") {
+    const isGitHub = host === "github.com" || host === "www.github.com";
+    const isGitLab = host === "gitlab.com" || host === "www.gitlab.com";
+    if (!isGitHub && !isGitLab) {
       return null;
     }
 
     const parts = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
     if (parts.length < 2) return null;
 
-    owner = parts[0];
-    name = parts[1].replace(/\.git$/i, "");
+    if (isGitLab) {
+      provider = "gitlab";
+      const dashIdx = parts.indexOf("-");
+      let projectParts = dashIdx !== -1 ? parts.slice(0, dashIdx) : parts.slice();
+      if (dashIdx !== -1) {
+        if (parts[dashIdx + 1] === "tree" && parts[dashIdx + 2]) {
+          branch = parts.slice(dashIdx + 2).join("/");
+        }
+      } else {
+        const treeIdx = parts.indexOf("tree");
+        if (treeIdx >= 2 && parts[treeIdx + 1]) {
+          projectParts = parts.slice(0, treeIdx);
+          branch = parts.slice(treeIdx + 1).join("/");
+        }
+      }
 
-    if (parts[2] === "tree" && parts[3]) {
-      branch = parts.slice(3).join("/");
+      if (projectParts.length < 2) return null;
+      projectParts[projectParts.length - 1] = projectParts[projectParts.length - 1].replace(/\.git$/i, "");
+
+      if (
+        projectParts.some(
+          (seg) => !seg || seg === "." || seg === ".." || !GITHUB_SEGMENT_RE.test(seg)
+        )
+      ) {
+        return null;
+      }
+
+      owner = projectParts[0];
+      name = projectParts[projectParts.length - 1];
+      repo = projectParts.join("/");
+    } else {
+      owner = parts[0];
+      name = parts[1].replace(/\.git$/i, "");
+      repo = `${owner}/${name}`;
+
+      if (parts[2] === "tree" && parts[3]) {
+        branch = parts.slice(3).join("/");
+      }
+
+      if (
+        !owner ||
+        !name ||
+        owner === "." ||
+        owner === ".." ||
+        name === "." ||
+        name === ".." ||
+        !GITHUB_SEGMENT_RE.test(owner) ||
+        !GITHUB_SEGMENT_RE.test(name)
+      ) {
+        return null;
+      }
     }
   } else {
     const parts = raw.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
     if (parts.length !== 2) return null;
     owner = parts[0];
     name = parts[1].replace(/\.git$/i, "");
-  }
+    repo = `${owner}/${name}`;
 
-  if (
-    !owner ||
-    !name ||
-    owner === "." ||
-    owner === ".." ||
-    name === "." ||
-    name === ".." ||
-    !GITHUB_SEGMENT_RE.test(owner) ||
-    !GITHUB_SEGMENT_RE.test(name)
-  ) {
-    return null;
+    if (
+      !owner ||
+      !name ||
+      owner === "." ||
+      owner === ".." ||
+      name === "." ||
+      name === ".." ||
+      !GITHUB_SEGMENT_RE.test(owner) ||
+      !GITHUB_SEGMENT_RE.test(name)
+    ) {
+      return null;
+    }
   }
 
   return {
-    repo: `${owner}/${name}`,
+    repo,
     owner,
     name,
-    ...(branch ? { branch } : {})
+    ...(branch ? { branch } : {}),
+    ...(provider === "gitlab" ? { provider: "gitlab" } : {})
   };
 }
 
 /**
- * Normalizes a raw registry.json item (bare GitHub URL string, "owner/repo" string,
+ * Normalizes a raw registry.json item (bare GitHub/GitLab URL string, "owner/repo" string,
  * or full config object) into a uniform internal registry entry.
  *
  * @param {string|Object} rawEntry
- * @returns {{ repo: string, repoName: string, slug: string|null, branch: string, featured: boolean } | null}
+ * @returns {{ repo: string, repoName: string, slug: string|null, branch: string, featured: boolean, provider?: "gitlab" } | null}
  */
 export function normalizeRegistryEntry(rawEntry) {
   if (typeof rawEntry === "string") {
@@ -238,7 +290,8 @@ export function normalizeRegistryEntry(rawEntry) {
       repoName: parsed.name,
       slug: null,
       branch: parsed.branch || "main",
-      featured: false
+      featured: false,
+      ...(parsed.provider === "gitlab" ? { provider: "gitlab" } : {})
     };
   }
 
@@ -266,12 +319,16 @@ export function normalizeRegistryEntry(rawEntry) {
       ? rawEntry.branch.trim()
       : null;
 
+  const explicitProvider =
+    rawEntry.provider === "gitlab" || parsed.provider === "gitlab" ? "gitlab" : "github";
+
   return {
     repo: parsed.repo,
     repoName: parsed.name,
     slug: explicitSlug,
     branch: explicitBranch || parsed.branch || "main",
-    featured: Boolean(rawEntry.featured)
+    featured: Boolean(rawEntry.featured),
+    ...(explicitProvider === "gitlab" ? { provider: "gitlab" } : {})
   };
 }
 
@@ -293,7 +350,7 @@ export function getRegistry(source = registry) {
   for (const rawItem of rawList) {
     const normalized = normalizeRegistryEntry(rawItem);
     if (!normalized) continue;
-    const dedupeKey = `${normalized.repo.toLowerCase()}@${normalized.branch}`;
+    const dedupeKey = `${normalized.provider || "github"}:${normalized.repo.toLowerCase()}@${normalized.branch}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
     deduped.push(normalized);
@@ -348,7 +405,14 @@ export function findAppEntry(slug, entries) {
  * @param {number} [options.ttl=300] - Cache time-to-live in seconds (default 5 minutes)
  * @returns {Promise<{ ok: boolean, text?: string, status: number, error?: string, cached?: boolean }>}
  */
-export async function fetchRepoFile(repo, branch, filePath, env, ctx, { ttl = 300 } = {}) {
+export async function fetchRepoFile(
+  repo,
+  branch,
+  filePath,
+  env,
+  ctx,
+  { ttl = 300, provider = "github" } = {}
+) {
   if (typeof repo !== "string" || !repo.includes("/")) {
     return { ok: false, status: 400, error: "Invalid repository format" };
   }
@@ -369,9 +433,11 @@ export async function fetchRepoFile(repo, branch, filePath, env, ctx, { ttl = 30
 
   const cleanPath = filePath.replace(/^[/\\]+/, "");
   const targetBranch = (branch && branch.trim()) || "main";
+  const isGitLab = provider === "gitlab";
 
   // Construct synthetic cache key for Cloudflare Cache API (zone-aligned)
-  const cacheKeyUrl = `https://apps.vib.tools/__cache/gh/${encodeURIComponent(repo)}/${encodeURIComponent(targetBranch)}/${cleanPath}`;
+  const cacheNamespace = isGitLab ? "gl" : "gh";
+  const cacheKeyUrl = `https://apps.vib.tools/__cache/${cacheNamespace}/${encodeURIComponent(repo)}/${encodeURIComponent(targetBranch)}/${cleanPath}`;
   const cacheKey = new Request(cacheKeyUrl);
 
   let cache = null;
@@ -396,20 +462,32 @@ export async function fetchRepoFile(repo, branch, filePath, env, ctx, { ttl = 30
     }
   }
 
-  // 2. Fetch from GitHub Contents API (with automatic raw.githubusercontent.com fallback on 403/429/5xx/network errors)
+  // 2. Fetch from GitHub or GitLab API (with automatic raw fallback on 403/429/5xx/network errors)
   const encodedCleanPath = cleanPath
     .split("/")
     .map((seg) => encodeURIComponent(seg))
     .join("/");
-  const apiUrl = `https://api.github.com/repos/${repo}/contents/${encodedCleanPath}?ref=${encodeURIComponent(targetBranch)}`;
-  const rawUrl = `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(targetBranch)}/${encodedCleanPath}`;
+
+  const apiUrl = isGitLab
+    ? `https://gitlab.com/api/v4/projects/${encodeURIComponent(repo)}/repository/files/${encodeURIComponent(cleanPath)}/raw?ref=${encodeURIComponent(targetBranch)}`
+    : `https://api.github.com/repos/${repo}/contents/${encodedCleanPath}?ref=${encodeURIComponent(targetBranch)}`;
+
+  const rawUrl = isGitLab
+    ? `https://gitlab.com/${repo}/-/raw/${encodeURIComponent(targetBranch)}/${encodedCleanPath}`
+    : `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(targetBranch)}/${encodedCleanPath}`;
+
   const headers = {
-    "Accept": "application/vnd.github.raw+json",
     "User-Agent": "vib-apps-hub"
   };
-
-  if (env && typeof env.GITHUB_TOKEN === "string" && env.GITHUB_TOKEN.trim()) {
-    headers["Authorization"] = `Bearer ${env.GITHUB_TOKEN.trim()}`;
+  if (isGitLab) {
+    if (env && typeof env.GITLAB_TOKEN === "string" && env.GITLAB_TOKEN.trim()) {
+      headers["PRIVATE-TOKEN"] = env.GITLAB_TOKEN.trim();
+    }
+  } else {
+    headers["Accept"] = "application/vnd.github.raw+json";
+    if (env && typeof env.GITHUB_TOKEN === "string" && env.GITHUB_TOKEN.trim()) {
+      headers["Authorization"] = `Bearer ${env.GITHUB_TOKEN.trim()}`;
+    }
   }
 
   let res = null;
@@ -420,7 +498,7 @@ export async function fetchRepoFile(repo, branch, filePath, env, ctx, { ttl = 30
     fetchError = err;
   }
 
-  // Fallback to raw.githubusercontent.com for public repos when GitHub REST API is rate-limited (403/429) or unreachable
+  // Fallback to raw endpoint for public repos when API is rate-limited (403/429) or unreachable
   const shouldFallbackToRaw =
     !res || res.status === 403 || res.status === 429 || res.status >= 500;
   if (shouldFallbackToRaw) {
@@ -433,7 +511,7 @@ export async function fetchRepoFile(repo, branch, filePath, env, ctx, { ttl = 30
         fetchError = null;
       }
     } catch (_) {
-      // Preserve primary GitHub API error when fallback also fails
+      // Preserve primary API error when fallback also fails
     }
   }
 
@@ -446,7 +524,8 @@ export async function fetchRepoFile(repo, branch, filePath, env, ctx, { ttl = 30
   }
 
   if (!res.ok) {
-    let errorDetail = `GitHub API returned status ${res.status}`;
+    const providerLabel = isGitLab ? "GitLab API" : "GitHub API";
+    let errorDetail = `${providerLabel} returned status ${res.status}`;
     if (res.status === 404) {
       errorDetail = `File '${cleanPath}' not found in repository ${repo}@${targetBranch}`;
     } else if (res.status === 401 || res.status === 403) {
@@ -985,12 +1064,14 @@ export async function fetchAppConfig(entry, env, ctx) {
     return { ok: false, status: 400, error: "Invalid app entry" };
   }
 
+  const provider = entry.provider === "gitlab" ? "gitlab" : "github";
   let res = await fetchRepoFile(
     entry.repo,
     entry.branch || "main",
     ".vibtools/apps/app.config.json",
     env,
-    ctx
+    ctx,
+    { provider }
   );
 
   // Fallback: check root .vibtools/app.config.json if .vibtools/apps/ was 404
@@ -1000,7 +1081,8 @@ export async function fetchAppConfig(entry, env, ctx) {
       entry.branch || "main",
       ".vibtools/app.config.json",
       env,
-      ctx
+      ctx,
+      { provider }
     );
     if (fallbackRes.ok) {
       res = fallbackRes;
@@ -1027,7 +1109,11 @@ export async function fetchAppConfig(entry, env, ctx) {
     return validation;
   }
 
-  const defaultRepoLogo = `https://raw.githubusercontent.com/${entry.repo}/${encodeURIComponent(entry.branch || "main")}/.vibtools/logo.png`;
+  const encodedBranch = encodeURIComponent(entry.branch || "main");
+  const defaultRepoLogo =
+    provider === "gitlab"
+      ? `https://gitlab.com/${entry.repo}/-/raw/${encodedBranch}/.vibtools/logo.png`
+      : `https://raw.githubusercontent.com/${entry.repo}/${encodedBranch}/.vibtools/logo.png`;
 
   return {
     ok: true,
@@ -1177,9 +1263,10 @@ export async function fetchAppInstaller(entry, config, env, ctx, versionData = n
     );
   }
 
+  const provider = entry.provider === "gitlab" ? "gitlab" : "github";
   let lastRes = { ok: false, status: 404, error: "Installer script not found" };
   for (const candidatePath of candidatePaths) {
-    const res = await fetchRepoFile(entry.repo, branch, candidatePath, env, ctx);
+    const res = await fetchRepoFile(entry.repo, branch, candidatePath, env, ctx, { provider });
     if (res.ok) {
       return { ok: true, script: res.text };
     }
@@ -1220,13 +1307,14 @@ export async function fetchAppDoc(entry, docPath, env, ctx, defaultFilename = nu
     return null;
   }
 
+  const provider = entry.provider === "gitlab" ? "gitlab" : "github";
   const branch = entry.branch || "main";
   const candidatePaths = !rawTarget.includes("/")
     ? [`.vibtools/apps/${rawTarget}`, `.vibtools/${rawTarget}`]
     : [rawTarget];
 
   for (const candidatePath of candidatePaths) {
-    const res = await fetchRepoFile(entry.repo, branch, candidatePath, env, ctx);
+    const res = await fetchRepoFile(entry.repo, branch, candidatePath, env, ctx, { provider });
     if (res.ok) {
       return res.text;
     }

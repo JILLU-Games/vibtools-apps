@@ -5,5 +5,7 @@ export default [
   "https://github.com/vibdocs/GM2.2-Runner",
   "https://github.com/vibdocs/GoldMailer_Runner",
   "https://github.com/vibdocs/Mailora_Runner",
-  "https://github.com/vibdocs/p2send-extension"
+  "https://github.com/vibdocs/p2send-extension",
+  "https://gitlab.com/vibtools-io/LlamaGate",
+  "https://gitlab.com/vibtools-io/EasyDesk"
 ];
